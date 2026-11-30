@@ -1,12 +1,9 @@
-"""Model definitions for the Edge SNN experiments.
+"""Model definitions.
 
-    spiking_reservoir  Truncated spiking recurrent reservoir (LIF + surrogate grad).
-    lstm               Dense LSTM baseline (parameter-matched to the reservoir).
-    lsm                Liquid State Machine baseline (same substrate, readout only).
+    spiking_reservoir  LIF spiking reservoir (to be reduced to the frozen
+                       reservoir with a closed-form ridge readout for v2).
 """
 
-from edgesnn.models.lsm import LiquidStateMachine
-from edgesnn.models.lstm import LSTMBaseline
 from edgesnn.models.spiking_reservoir import (
     FastSigmoidSurrogate,
     LIFCell,
@@ -17,6 +14,4 @@ __all__ = [
     "FastSigmoidSurrogate",
     "LIFCell",
     "TruncatedSpikingReservoir",
-    "LSTMBaseline",
-    "LiquidStateMachine",
 ]

@@ -22,12 +22,12 @@ out/
 # OS
 .DS_Store
 
-
-claude/
+# Local-only Claude Code docs and settings
+.claude/
 CLAUDE.md
 
 # Downloaded third-party reference code (fetched by check_lds_against_burkardt.py on first run)
-scripts/_burkardt_reference/
+scripts/
 
 # Local documents that do not belong in the public repo
 reports/Thesis_Guidelines.pdf
