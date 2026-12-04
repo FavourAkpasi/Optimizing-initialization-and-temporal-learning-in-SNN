@@ -39,8 +39,8 @@ import pandas as pd
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-# The raw datasets are NOT committed to git (InsectSound alone is >160 MB per
-# split, over GitHub's 100 MB limit). They are downloaded on demand from the
+# The raw datasets are NOT committed to git (some UCR datasets exceed GitHub's
+# 100 MB file limit, and they are re-downloadable anyway). They are downloaded on demand from the
 # official UEA/UCR archive. `ensure_dataset` fetches + extracts them into
 # `data_dir`, and `load_ucr_data` calls it automatically, so a fresh clone works
 # without any manual data setup.
@@ -57,7 +57,7 @@ CACHE_SUBDIR = "cache"
 DATASET_URLS = {
     "ECG5000": "https://www.timeseriesclassification.com/aeon-toolkit/ECG5000.zip",
     "Wafer": "https://www.timeseriesclassification.com/aeon-toolkit/Wafer.zip",
-    "InsectSound": "https://www.timeseriesclassification.com/aeon-toolkit/InsectSound.zip",
+    "UWaveGestureLibraryX": "https://www.timeseriesclassification.com/aeon-toolkit/UWaveGestureLibraryX.zip",
 }
 
 

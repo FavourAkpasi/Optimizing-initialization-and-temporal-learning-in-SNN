@@ -191,7 +191,7 @@ def plot_lif_dynamics(potential, spikes, current, threshold=1.0, reset_potential
     """Illustrate one LIF neuron's membrane trace, for the background chapter.
 
     Takes plain arrays rather than a model, so this module stays free of
-    modeling imports; `scripts/make_lif_figure.py` runs the real `LIFCell` and
+    modeling imports; `scripts/make_lif_figure.py` runs the real `lif_step` and
     passes its output here, which is what keeps the figure honest — it shows the
     dynamics the experiments actually use rather than a redrawn idealisation.
 
@@ -302,5 +302,99 @@ def plot_confusion_matrix(matrix, class_names=None, title=None, normalize=True,
     ax.set_ylabel("True")
     ax.set_title(title or "Confusion matrix", fontsize=13, fontweight="bold")
 
+    plt.tight_layout()
+    _finish(fig, save_path, show)
+
+
+def plot_delta_vs_n(summary, deltas=None, delta_margin=0.02, title=None,
+                    ylabel=r"$\Delta$ Macro-F1 (challenger $-$ reference)",
+                    save_path=None, show=True):
+    """Non-inferiority figure: one panel per dataset, x = reservoir size N.
+
+    `summary` is the per-cell table from `edgesnn.stats.summarize` (mean_delta,
+    ci_low, ci_high). The point is the mean difference over seeds, the error
+    bar its confidence interval. The dashed line is -delta: a cell whose whole
+    error bar lies above it is non-inferior. Zero (no difference) is the grey
+    line. If `deltas` (per-seed rows from `paired_deltas`) is given, the
+    individual seeds are drawn faintly behind the mean, so the spread the
+    interval summarises is visible.
+    """
+    datasets = list(dict.fromkeys(summary["dataset"]))
+    fig, axes = plt.subplots(1, len(datasets), figsize=(4.6 * len(datasets), 3.8),
+                             sharey=True, squeeze=False)
+    for ax, dataset in zip(axes[0], datasets):
+        s = summary[summary["dataset"] == dataset].sort_values("n")
+        if deltas is not None:
+            d = deltas[deltas["dataset"] == dataset]
+            ax.scatter(d["n"], d["delta"], s=10, color="0.6", alpha=0.5, zorder=1,
+                       label="single seed")
+        ok = s["non_inferior"].to_numpy()
+        yerr = [s["mean_delta"] - s["ci_low"], s["ci_high"] - s["mean_delta"]]
+        ax.errorbar(s["n"], s["mean_delta"], yerr=yerr, fmt="none", ecolor="C0",
+                    capsize=4, lw=1.5, zorder=2)
+        ax.scatter(s["n"][ok], s["mean_delta"][ok], color="C0", zorder=3,
+                   label="mean, CI above $-\\delta$")
+        ax.scatter(s["n"][~ok], s["mean_delta"][~ok], color="white", edgecolor="C0",
+                   linewidth=1.5, zorder=3, label="mean, CI reaches $-\\delta$")
+        ax.axhline(0.0, color="0.5", lw=1)
+        ax.axhline(-delta_margin, color="C3", ls="--", lw=1.2,
+                   label=f"$-\\delta = -{delta_margin:g}$")
+        ax.set_xscale("log", base=2)
+        ax.set_xticks(s["n"].tolist())
+        ax.set_xticklabels([str(int(v)) for v in s["n"]])
+        ax.set_xlabel("reservoir size $N$")
+        ax.set_title(dataset, fontsize=12, fontweight="bold")
+    axes[0][0].set_ylabel(ylabel)
+    axes[0][-1].legend(fontsize=8, loc="lower right")
+    if title:
+        fig.suptitle(title, fontsize=13, fontweight="bold")
+    plt.tight_layout()
+    _finish(fig, save_path, show)
+
+
+def plot_scores_vs_n(results, methods=("gaussian", "uniform"), value="test_macro_f1",
+                     show_seeds=True, title=None, ylabel="test Macro-F1",
+                     save_path=None, show=True):
+    """Absolute scores per method, side by side at each reservoir size N.
+
+    One panel per dataset. At each N, every method gets a point (mean over
+    seeds) with an error bar of +/- 1 standard deviation across seeds, and
+    optionally the individual seeds drawn faintly next to it. The y-axes are
+    NOT shared: the datasets sit at very different score levels.
+
+    This shows each method's own seed-to-seed spread. The paired comparison
+    (`plot_delta_vs_n`) shows the spread of the per-seed DIFFERENCES, which is
+    smaller whenever both methods move up and down together across seeds.
+    """
+    datasets = list(dict.fromkeys(results["dataset"]))
+    sizes = sorted(results["n"].unique())
+    pos = {n: i for i, n in enumerate(sizes)}
+    width = 0.32
+    offsets = {m: (k - (len(methods) - 1) / 2) * width for k, m in enumerate(methods)}
+
+    fig, axes = plt.subplots(1, len(datasets), figsize=(4.8 * len(datasets), 3.9),
+                             squeeze=False)
+    rng = np.random.default_rng(0)   # fixed jitter so the figure is reproducible
+    for ax, dataset in zip(axes[0], datasets):
+        d = results[results["dataset"] == dataset]
+        for k, m in enumerate(methods):
+            dm = d[d["method"] == m]
+            stats = dm.groupby("n")[value].agg(["mean", "std"]).reindex(sizes)
+            x = np.array([pos[n] for n in sizes]) + offsets[m]
+            if show_seeds:
+                xs = dm["n"].map(pos).to_numpy() + offsets[m] \
+                     + rng.uniform(-0.07, 0.07, len(dm))
+                ax.scatter(xs, dm[value], s=7, color=f"C{k}", alpha=0.25, zorder=1)
+            ax.errorbar(x, stats["mean"], yerr=stats["std"], fmt="o", color=f"C{k}",
+                        capsize=3, lw=1.5, ms=5, zorder=3,
+                        label=f"{m} (mean $\\pm$ 1 sd)")
+        ax.set_xticks(range(len(sizes)))
+        ax.set_xticklabels([str(int(n)) for n in sizes])
+        ax.set_xlabel("reservoir size $N$")
+        ax.set_title(dataset, fontsize=12, fontweight="bold")
+    axes[0][0].set_ylabel(ylabel)
+    axes[0][-1].legend(fontsize=8, loc="lower right")
+    if title:
+        fig.suptitle(title, fontsize=13, fontweight="bold")
     plt.tight_layout()
     _finish(fig, save_path, show)

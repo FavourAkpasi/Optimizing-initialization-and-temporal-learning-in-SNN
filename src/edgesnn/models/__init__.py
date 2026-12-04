@@ -1,17 +1,9 @@
 """Model definitions.
 
-    spiking_reservoir  LIF spiking reservoir (to be reduced to the frozen
-                       reservoir with a closed-form ridge readout for v2).
+    frozen_reservoir  LIF dynamics (`lif_step`) and the frozen reservoir that
+                      turns sequences into spike counts.
 """
 
-from edgesnn.models.spiking_reservoir import (
-    FastSigmoidSurrogate,
-    LIFCell,
-    TruncatedSpikingReservoir,
-)
+from edgesnn.models.frozen_reservoir import FrozenReservoir, lif_step
 
-__all__ = [
-    "FastSigmoidSurrogate",
-    "LIFCell",
-    "TruncatedSpikingReservoir",
-]
+__all__ = ["FrozenReservoir", "lif_step"]

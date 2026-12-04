@@ -33,3 +33,6 @@ scripts/
 reports/Thesis_Guidelines.pdf
 reports/presentation.pptx
 reports/*.pptx
+
+# Presentation build sources (deck generator, node_modules, renders)
+reports/presentation/
